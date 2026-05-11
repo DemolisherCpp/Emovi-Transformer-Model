@@ -7,9 +7,6 @@ from torch.utils.data import DataLoader,random_split
 from readData import EmoviDataSet,preprocessing
 import matplotlib.pyplot as plt
 
-print(torch.cuda.is_bf16_supported())
-
-
 if __name__ == "__main__":
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu") 
@@ -17,7 +14,7 @@ if __name__ == "__main__":
     # U should prolly set the batch size accordingly to your own cpu
     # Hyper Parameters
     learning_rate = 0.0001  
-    epochs = 100          
+    epochs = 100         
     batch_size = 32
     CPU_Cores = os.cpu_count() // 2 # Musntnt be greater than ur CPU cores obv
 
@@ -45,6 +42,7 @@ if __name__ == "__main__":
     #scaler = GradScaler()
 
     lowest_loss = float("inf")
+    which_epoch = 1
 
     trainLossList = []
     valLossList = []
@@ -125,6 +123,7 @@ if __name__ == "__main__":
 
         if validation_avg_loss < lowest_loss:
             lowest_loss = validation_avg_loss
+            which_epoch = epoch+1
             torch.save(model.state_dict(), "savedWeights/best_weights.pth")
 
         print(f"Epoch {epoch+1}: Loss={avg_loss:.4f}, Acc={accuracy:.4f}, Validation Loss={validation_avg_loss:.4f}, Validation Acc={validation_accuracy:.4f}")
@@ -139,6 +138,8 @@ if __name__ == "__main__":
 
     epochList = range(1, len(trainLossList) + 1)
 
+
+    print(f"Epoch with lowest loss and saved weights : {which_epoch}")
     plt.plot(epochList, trainLossList, 'g', label='Training loss')
     plt.plot(epochList, valLossList, 'b', label='Validation loss')
     plt.title('Loss Graph')

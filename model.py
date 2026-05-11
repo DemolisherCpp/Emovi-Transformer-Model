@@ -11,11 +11,11 @@ class SignLanguagePredictor(nn.Module):
 
         feature_size = 6
         vocab_size = 250
-        embedding_dimension=512
-        n_heads=8
+        embedding_dimension=128
+        n_heads=4
         num_layers=3
-        feed_forward_dimension=2048
-        dropout=0.5
+        feed_forward_dimension=512
+        dropout=0.3
         number_of_frame=384
 
         self.input = nn.Linear(feature_size,embedding_dimension)
@@ -23,6 +23,8 @@ class SignLanguagePredictor(nn.Module):
         self.landmark_embedding = nn.Embedding(42,embedding_dimension)
 
         self.temporal_embedding = nn.Parameter(torch.randn(1, number_of_frame, 1, embedding_dimension))
+
+        self.frame_projection = nn.Linear(42 * embedding_dimension, embedding_dimension)
 
         self.encoder_layer = nn.TransformerEncoderLayer(d_model=embedding_dimension,nhead=n_heads,dim_feedforward=feed_forward_dimension,dropout=dropout,activation='gelu',batch_first=True)
 
@@ -57,14 +59,16 @@ class SignLanguagePredictor(nn.Module):
 
         # Now the value of x is (batch,384,42,512) but ohhh noooooo transformer can only accept 3d tensors so we have to flatten womp womp
         # basically 384*42 = 16128
-        x = x.flatten(start_dim=1,end_dim=2)
+        x = x.flatten(start_dim=2,end_dim=3)
+
+        x = self.frame_projection(x)
 
         # Ohhhh nooo the mask is now also wrong (384) womp womp expand it to match dimensions also flatten it later this is boring
-        expanded_mask = mask.unsqueeze(-1)
-        expanded_mask = expanded_mask.expand(Batch_size, number_of_frames, landmarks)
-        expanded_mask = expanded_mask.flatten(start_dim=1,end_dim=2)
+        #expanded_mask = mask.unsqueeze(-1)
+        #expanded_mask = expanded_mask.expand(Batch_size, number_of_frames, landmarks)
+        #expanded_mask = expanded_mask.flatten(start_dim=1,end_dim=2)
 
-        x = self.transformer(x,src_key_padding_mask=expanded_mask)
+        x = self.transformer(x,src_key_padding_mask=mask)
 
         x = self.normalize(x)
 
@@ -76,7 +80,7 @@ class SignLanguagePredictor(nn.Module):
         # the mask was only sequence or number of frames sized so we expand it so that it matches shape of our output of transformer
         # So we can multiply it and make all the fake frames zero
         # ~ sign just inverts the value basically the transformer required an inverted mask soooooooo :(
-        valid_mask = (~expanded_mask).unsqueeze(-1)  # (batch, frames,landmarks,embedding)
+        valid_mask = (~mask).unsqueeze(-1)  # (batch, frames,landmarks,embedding)
 
         x = x * valid_mask
         x = x.sum(dim=1) / valid_mask.sum(dim=1).clamp(min=1)
