@@ -6,6 +6,8 @@ matplotlib==3.10.8
 pyarrow==23.0.1 
 typing-extensions==4.15.0
 lmdb==2.2.0
+fastapi==0.136.1
+uvicorn==0.46.0
 
 # For GPU users comment the first line of this document which is torch==2.11.0 and simply run the command below in your project folder terminal.:
 # Then run pip install -r requirements.txt
